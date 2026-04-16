@@ -1,0 +1,116 @@
+// Version: 1.0.0
+type DailyCollection__166368232 =
+  {
+    collection_date : Text;
+    day_number : Nat;
+    id : Nat;
+    india_net_daily : Float;
+    is_estimate : Bool;
+    movie_id : Nat;
+    occupancy_pct : Float;
+    screen_count : Nat;
+    shows_count : Nat;
+    worldwide_daily_usd : Float
+  };
+type LanguageBreakdown__329314823 =
+  {
+    id : Nat;
+    india_net : Float;
+    language : Text;
+    movie_id : Nat;
+    occupancy_pct : Float;
+    opening_day_net : Float;
+    screen_share_pct : Float;
+    version_type : VersionType__714019511;
+    week_1_net : Float
+  };
+type Movie__457295323 =
+  {
+    audience_score : Float;
+    budget_inr : Float;
+    created_at : Int;
+    director : Text;
+    id : Nat;
+    imdb_rating : Float;
+    india_gross : Float;
+    india_net : Float;
+    is_holiday_release : Bool;
+    lead_cast : [Text];
+    overseas_gross : Float;
+    primary_language : Text;
+    release_date : Text;
+    release_year : Nat;
+    title : Text;
+    title_slug : Text;
+    verdict : Verdict__578692373;
+    worldwide_gross : Float
+  };
+type Nat__490723111 = Nat__920180692;
+type Nat__920180692 = Nat;
+type SeedCollection__487309606 =
+  {
+    date : Text;
+    day : Nat;
+    india_net : Float;
+    movie_id : Nat;
+    occupancy : Float;
+    screens : Nat;
+    shows : Nat;
+    worldwide_usd : Float
+  };
+type SeedMovie__95865780 =
+  {
+    audience_score : Float;
+    budget_inr : Float;
+    cast : [Text];
+    director : Text;
+    imdb_rating : Float;
+    india_gross : Float;
+    india_net : Float;
+    is_holiday : Bool;
+    language : Text;
+    overseas_gross : Float;
+    release_date : Text;
+    release_year : Nat;
+    slug : Text;
+    title : Text;
+    verdict : Verdict__578692373;
+    worldwide_gross : Float
+  };
+type Verdict__578692373 =
+  {#AVERAGE; #BELOW_AVERAGE; #BLOCKBUSTER; #DISASTER; #FLOP; #HIT};
+type VersionType__714019511 = {#DUBBED; #ORIGINAL; #SUBTITLED};
+actor {
+  stable admins :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?Principal]];
+      var elementIndex : Nat__490723111
+    };
+  stable breakdowns :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?LanguageBreakdown__329314823]];
+      var elementIndex : Nat__490723111
+    };
+  stable collections :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?DailyCollection__166368232]];
+      var elementIndex : Nat__490723111
+    };
+  stable counters :
+    {
+      var nextBreakdownId : Nat;
+      var nextCollectionId : Nat;
+      var nextMovieId : Nat
+    };
+  stable movies :
+    {
+      var blockIndex : Nat__490723111;
+      var blocks : [var [var ?Movie__457295323]];
+      var elementIndex : Nat__490723111
+    };
+  stable seedCollections : [SeedCollection__487309606];
+  stable seedMovies : [SeedMovie__95865780]
+};

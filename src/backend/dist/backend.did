@@ -1,0 +1,159 @@
+type VersionType = 
+ variant {
+   DUBBED;
+   ORIGINAL;
+   SUBTITLED;
+ };
+type Verdict = 
+ variant {
+   AVERAGE;
+   BELOW_AVERAGE;
+   BLOCKBUSTER;
+   DISASTER;
+   FLOP;
+   HIT;
+ };
+type Result_5 = 
+ variant {
+   err: text;
+   ok: DailyCollection;
+ };
+type Result_4 = 
+ variant {
+   err: text;
+   ok: LanguageBreakdown;
+ };
+type Result_3 = 
+ variant {
+   err: text;
+   ok: ComparisonResult;
+ };
+type Result_2 = 
+ variant {
+   err: text;
+   ok: vec DailyCollection;
+ };
+type Result_1 = 
+ variant {
+   err: text;
+   ok: vec LanguageBreakdown;
+ };
+type Result = 
+ variant {
+   err: text;
+   ok: Movie;
+ };
+type MovieInput = 
+ record {
+   audience_score: float64;
+   budget_inr: float64;
+   director: text;
+   imdb_rating: float64;
+   india_gross: float64;
+   india_net: float64;
+   is_holiday_release: bool;
+   lead_cast: vec text;
+   overseas_gross: float64;
+   primary_language: text;
+   release_date: text;
+   release_year: nat;
+   title: text;
+   title_slug: text;
+   verdict: Verdict;
+   worldwide_gross: float64;
+ };
+type Movie = 
+ record {
+   audience_score: float64;
+   budget_inr: float64;
+   created_at: int;
+   director: text;
+   id: nat;
+   imdb_rating: float64;
+   india_gross: float64;
+   india_net: float64;
+   is_holiday_release: bool;
+   lead_cast: vec text;
+   overseas_gross: float64;
+   primary_language: text;
+   release_date: text;
+   release_year: nat;
+   title: text;
+   title_slug: text;
+   verdict: Verdict;
+   worldwide_gross: float64;
+ };
+type LanguageBreakdownInput = 
+ record {
+   india_net: float64;
+   language: text;
+   movie_id: nat;
+   occupancy_pct: float64;
+   opening_day_net: float64;
+   screen_share_pct: float64;
+   version_type: VersionType;
+   week_1_net: float64;
+ };
+type LanguageBreakdown = 
+ record {
+   id: nat;
+   india_net: float64;
+   language: text;
+   movie_id: nat;
+   occupancy_pct: float64;
+   opening_day_net: float64;
+   screen_share_pct: float64;
+   version_type: VersionType;
+   week_1_net: float64;
+ };
+type DailyCollection = 
+ record {
+   collection_date: text;
+   day_number: nat;
+   id: nat;
+   india_net_daily: float64;
+   is_estimate: bool;
+   movie_id: nat;
+   occupancy_pct: float64;
+   screen_count: nat;
+   shows_count: nat;
+   worldwide_daily_usd: float64;
+ };
+type ComparisonResult = 
+ record {
+   budget_diff: float64;
+   movie1: Movie;
+   movie2: Movie;
+   opening_weekend1: float64;
+   opening_weekend2: float64;
+   roi1: float64;
+   roi2: float64;
+   roi_diff: float64;
+   worldwide_diff: float64;
+ };
+type CollectionInput = 
+ record {
+   collection_date: text;
+   day_number: nat;
+   india_net_daily: float64;
+   is_estimate: bool;
+   movie_id: nat;
+   occupancy_pct: float64;
+   screen_count: nat;
+   shows_count: nat;
+   worldwide_daily_usd: float64;
+ };
+service : {
+  add_collection: (input: CollectionInput) -> (Result_5);
+  add_language_breakdown: (input: LanguageBreakdownInput) -> (Result_4);
+  add_movie: (input: MovieInput) -> (Result);
+  compare_movies: (id1: nat, id2: nat) -> (Result_3) query;
+  get_admins: () -> (vec principal) query;
+  get_collections: (movie_id: nat, start_date: opt text, end_date:
+   opt text) -> (Result_2) query;
+  get_language_breakdown: (movie_id: nat) -> (Result_1) query;
+  get_movie: (id: nat) -> (Result) query;
+  list_movies: (limit: nat, offset: nat, language: opt text, release_year:
+   opt nat, verdict: opt Verdict) -> (vec Movie) query;
+  set_admin: ("principal": principal) -> ();
+}

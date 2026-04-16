@@ -1,0 +1,232 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-display: "Lora", serif;
+    --font-body: "General Sans", sans-serif;
+    --font-mono: "JetBrains Mono", monospace;
+    --radius: 0.625rem;
+
+    /* Light mode: not used, but defined for consistency */
+    --background: 0.99 0 0;
+    --foreground: 0.15 0 0;
+    --card: 1.0 0 0;
+    --card-foreground: 0.15 0 0;
+    --popover: 1.0 0 0;
+    --popover-foreground: 0.15 0 0;
+
+    --primary: 0.35 0 0;
+    --primary-foreground: 0.98 0 0;
+
+    --secondary: 0.95 0 0;
+    --secondary-foreground: 0.25 0 0;
+    --muted: 0.95 0 0;
+    --muted-foreground: 0.5 0 0;
+
+    --accent: 0.35 0 0;
+    --accent-foreground: 0.98 0 0;
+
+    --destructive: 0.55 0.22 25;
+    --destructive-foreground: 0.98 0 0;
+
+    --border: 0.9 0 0;
+    --input: 0.9 0 0;
+    --ring: 0.35 0 0;
+
+    --chart-1: 0.65 0.22 40;
+    --chart-2: 0.6 0.12 185;
+    --chart-3: 0.4 0.07 227;
+    --chart-4: 0.83 0.19 84;
+    --chart-5: 0.77 0.19 70;
+
+    --sidebar: 0.98 0 0;
+    --sidebar-foreground: 0.15 0 0;
+    --sidebar-primary: 0.35 0 0;
+    --sidebar-primary-foreground: 0.98 0 0;
+    --sidebar-accent: 0.95 0 0;
+    --sidebar-accent-foreground: 0.25 0 0;
+    --sidebar-border: 0.9 0 0;
+    --sidebar-ring: 0.35 0 0;
+  }
+
+  .dark {
+    /* ────────────────────────────────────────────────────────────────────────
+       CineAnalytics AI — Premium Dark Cinematic Palette
+       ──────────────────────────────────────────────────────────────────────── */
+
+    /* Neutrals: ultra-deep, film-dark background with elevated surface hierarchy */
+    --background: 0.1 0 0; /* Cinema black: deepest backdrop */
+    --foreground: 0.92 0.01 0; /* Off-white for text */
+    --card: 0.165 0 0; /* Elevated card surfaces */
+    --card-foreground: 0.92 0.01 0;
+    --popover: 0.22 0 0; /* Popover overlay, slightly lighter */
+    --popover-foreground: 0.92 0.01 0;
+
+    /* Primary: saffron/orange for India nett metrics */
+    --primary: 0.63 0.21 54; /* Candescent saffron-orange */
+    --primary-foreground: 0.1 0 0;
+
+    /* Secondary: cobalt blue for overseas/USD metrics */
+    --secondary: 0.55 0.18 250; /* Electric cobalt blue */
+    --secondary-foreground: 0.92 0.01 0;
+    --muted: 0.28 0.02 0;
+    --muted-foreground: 0.65 0.01 0;
+
+    /* Accent: saffron (same as primary for consistency) */
+    --accent: 0.63 0.21 54; /* Saffron-orange accent */
+    --accent-foreground: 0.1 0 0;
+
+    /* Status & verdicts */
+    --destructive: 0.48 0.22 22; /* Deep burgundy/DISASTER */
+    --destructive-foreground: 0.92 0.01 0;
+
+    /* Borders & interaction */
+    --border: 0.22 0.01 0;
+    --input: 0.22 0.01 0;
+    --ring: 0.63 0.21 54; /* Saffron focus ring */
+
+    /* Chart colors: verdict badges + trends */
+    --chart-1: 0.72 0.24 153; /* Green: BLOCKBUSTER */
+    --chart-2: 0.6 0.14 200; /* Teal: HIT */
+    --chart-3: 0.7 0.18 70; /* Gold/AVERAGE */
+    --chart-4: 0.63 0.21 54; /* Saffron/BELOW_AVERAGE */
+    --chart-5: 0.48 0.22 22; /* Burgundy/FLOP */
+
+    /* Sidebar */
+    --sidebar: 0.14 0 0;
+    --sidebar-foreground: 0.92 0.01 0;
+    --sidebar-primary: 0.63 0.21 54;
+    --sidebar-primary-foreground: 0.1 0 0;
+    --sidebar-accent: 0.28 0.02 0;
+    --sidebar-accent-foreground: 0.8 0.01 0;
+    --sidebar-border: 0.22 0.01 0;
+    --sidebar-ring: 0.63 0.21 54;
+
+    /* Verdict color map (extended for badge styling) */
+    --verdict-blockbuster: 0.72 0.24 153; /* Green */
+    --verdict-hit: 0.6 0.14 200; /* Teal */
+    --verdict-average: 0.7 0.18 70; /* Gold */
+    --verdict-below-avg: 0.63 0.21 54; /* Saffron-orange */
+    --verdict-flop: 0.48 0.22 22; /* Coral-red */
+    --verdict-disaster: 0.35 0.15 15; /* Deep burgundy */
+
+    /* Revenue signals */
+    --india-nett: 0.63 0.21 54; /* Saffron for India collections */
+    --overseas-usd: 0.55 0.18 250; /* Cobalt for overseas USD */
+    --success: 0.72 0.24 153; /* Green for positive metrics */
+    --warning: 0.63 0.21 54; /* Saffron for caution */
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+     Font faces: Lora (display), General Sans (body), JetBrains Mono (code)
+     ──────────────────────────────────────────────────────────────────────── */
+  @font-face {
+    font-family: "Lora";
+    src: url("/assets/fonts/Lora.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "General Sans";
+    src: url("/assets/fonts/GeneralSans.woff2") format("woff2");
+    font-weight: 400 600;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("/assets/fonts/JetBrainsMono.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+  }
+}
+
+@layer utilities {
+  .transition-smooth {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+     Verdict badge colors: BLOCKBUSTER, HIT, AVERAGE, BELOW_AVERAGE, FLOP, DISASTER
+     ──────────────────────────────────────────────────────────────────────── */
+  .verdict-blockbuster {
+    @apply bg-[oklch(var(--verdict-blockbuster))] text-background;
+  }
+  .verdict-hit {
+    @apply bg-[oklch(var(--verdict-hit))] text-background;
+  }
+  .verdict-average {
+    @apply bg-[oklch(var(--verdict-average))] text-background;
+  }
+  .verdict-below-avg {
+    @apply bg-[oklch(var(--verdict-below-avg))] text-background;
+  }
+  .verdict-flop {
+    @apply bg-[oklch(var(--verdict-flop))] text-foreground;
+  }
+  .verdict-disaster {
+    @apply bg-[oklch(var(--verdict-disaster))] text-foreground;
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+     Revenue signal utilities: India Nett (Saffron), Overseas (Blue)
+     ──────────────────────────────────────────────────────────────────────── */
+  .text-india-nett {
+    @apply text-[oklch(var(--india-nett))];
+  }
+  .text-overseas-usd {
+    @apply text-[oklch(var(--overseas-usd))];
+  }
+  .bg-india-nett-subtle {
+    @apply bg-[oklch(var(--india-nett)/0.1)];
+  }
+  .bg-overseas-subtle {
+    @apply bg-[oklch(var(--overseas-usd)/0.1)];
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+     Elevation & surface hierarchy
+     ──────────────────────────────────────────────────────────────────────── */
+  .surface-card {
+    @apply bg-card border border-border;
+  }
+  .surface-elevated {
+    @apply bg-card border border-border shadow-lg;
+  }
+  .surface-muted {
+    @apply bg-muted/30 border border-border;
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+     Cinematic depth: subtle shadow for layering
+     ──────────────────────────────────────────────────────────────────────── */
+  .shadow-cinematic {
+    @apply shadow-xl;
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+     Text styles: Lora serif for emphasis, General Sans for body
+     ──────────────────────────────────────────────────────────────────────── */
+  .text-display {
+    @apply font-display text-2xl font-bold tracking-tight;
+  }
+  .text-subtitle {
+    @apply font-display text-lg font-semibold;
+  }
+  .text-body {
+    @apply font-body text-sm leading-relaxed;
+  }
+  .text-mono {
+    @apply font-mono text-xs text-muted-foreground;
+  }
+}
