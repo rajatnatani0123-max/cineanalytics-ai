@@ -8,7 +8,7 @@
 export function formatINR(amount: bigint | number | undefined | null): string {
   if (amount == null) return "—";
   const num = typeof amount === "bigint" ? Number(amount) : amount;
-  const crores = num / 1_00_00_000; // 1 crore = 10 million
+  const crores = num / 1_00_00_000;
   if (crores >= 100) return `₹${crores.toFixed(0)}Cr`;
   if (crores >= 10) return `₹${crores.toFixed(1)}Cr`;
   return `₹${crores.toFixed(2)}Cr`;
@@ -83,4 +83,24 @@ export function toMillions(amount: bigint | number | undefined | null): number {
   if (amount == null) return 0;
   const num = typeof amount === "bigint" ? Number(amount) : amount;
   return num / 1_000_000;
+}
+
+/**
+ * Compute clash delta between two numeric values
+ */
+export function computeClashDeltas(
+  val1: number,
+  val2: number,
+): { delta: number; pct: number; winner: 1 | 2 } {
+  const delta = val1 - val2;
+  const base = Math.max(Math.abs(val1), Math.abs(val2), 1);
+  const pct = (Math.abs(delta) / base) * 100;
+  return { delta, pct, winner: val1 >= val2 ? 1 : 2 };
+}
+
+/**
+ * Returns CSS animation delay for staggered list items
+ */
+export function clashStaggerDelay(index: number): string {
+  return `${index * 50}ms`;
 }

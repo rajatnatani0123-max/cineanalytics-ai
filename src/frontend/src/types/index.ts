@@ -40,7 +40,7 @@ export interface Movie {
   title: string;
   title_slug: string;
   primary_language: string;
-  release_date: string; // ISO date string
+  release_date: string;
   release_year: number;
   release_format: ReleaseFormat;
   content_rating?: ContentRating;
@@ -52,26 +52,21 @@ export interface Movie {
   is_holiday_release: boolean;
   holiday_name?: string;
 
-  // Budget / financials (INR)
   budget_inr?: bigint;
   budget_usd?: bigint;
   marketing_spend_inr?: bigint;
 
-  // India box office
   india_net?: bigint;
   india_gross?: bigint;
   india_net_usd?: bigint;
 
-  // Overseas / worldwide
   overseas_gross?: bigint;
   worldwide_gross?: bigint;
   worldwide_gross_inr?: bigint;
 
-  // Screens
   opening_screens_india?: number;
   peak_screens_india?: number;
 
-  // Ratings
   imdb_rating?: number;
   audience_score?: number;
   critic_score?: number;
@@ -147,7 +142,6 @@ export interface LanguageBreakdown {
 }
 
 // ─── Comparison Result ────────────────────────────────────────────────────────
-// Matches backend compare_movies return shape
 export interface ComparisonResult {
   movie1: Movie;
   movie2: Movie;
@@ -158,4 +152,41 @@ export interface ComparisonResult {
   worldwide_diff: number;
   opening_weekend1: number;
   opening_weekend2: number;
+}
+
+// ─── Actor Film ───────────────────────────────────────────────────────────────
+export interface ActorFilm {
+  title: string;
+  year: number;
+  boxOffice: number; // in crores
+  verdict: Verdict;
+  role: string;
+}
+
+// ─── Actor Comparison ────────────────────────────────────────────────────────
+export interface ActorComparison {
+  actor1: string;
+  actor2: string;
+  careerRevenue1: number;
+  careerRevenue2: number;
+  filmographyCount1: number;
+  filmographyCount2: number;
+  avgRating1: number;
+  avgRating2: number;
+  topFilms1: ActorFilm[];
+  topFilms2: ActorFilm[];
+  winnerPerMetric: {
+    careerRevenue: 1 | 2;
+    filmographyCount: 1 | 2;
+    avgRating: 1 | 2;
+  };
+}
+
+// ─── Clash Pair ───────────────────────────────────────────────────────────────
+export interface ClashPair {
+  film1Id: bigint;
+  film2Id: bigint;
+  actor1Name: string;
+  actor2Name: string;
+  id: string; // stable key for list rendering
 }

@@ -8,12 +8,14 @@ interface VerdictBadgeProps {
 
 const VERDICT_STYLES: Record<Verdict, string> = {
   BLOCKBUSTER:
-    "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40",
-  HIT: "bg-teal-500/20 text-teal-400 border border-teal-500/40",
-  AVERAGE: "bg-amber-500/20 text-amber-400 border border-amber-500/40",
-  BELOW_AVERAGE: "bg-orange-500/20 text-orange-400 border border-orange-500/40",
-  FLOP: "bg-red-500/20 text-red-400 border border-red-500/40",
-  DISASTER: "bg-rose-900/30 text-rose-400 border border-rose-500/40",
+    "verdict-blockbuster border border-[oklch(var(--verdict-blockbuster)/0.4)]",
+  HIT: "verdict-hit border border-[oklch(var(--verdict-hit)/0.4)]",
+  AVERAGE: "verdict-average border border-[oklch(var(--verdict-average)/0.4)]",
+  BELOW_AVERAGE:
+    "verdict-below-avg border border-[oklch(var(--verdict-below-avg)/0.4)]",
+  FLOP: "verdict-flop border border-[oklch(var(--verdict-flop)/0.4)]",
+  DISASTER:
+    "verdict-disaster border border-[oklch(var(--verdict-disaster)/0.5)]",
 };
 
 const VERDICT_LABELS: Record<Verdict, string> = {

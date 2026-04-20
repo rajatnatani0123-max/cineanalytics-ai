@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { BarChart3, Film, GitCompare, TrendingUp } from "lucide-react";
+import { AreaChart, BarChart3, Film, Swords, TrendingUp } from "lucide-react";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -7,7 +7,9 @@ interface LayoutProps {
 
 const NAV_LINKS = [
   { to: "/", label: "Dashboard", icon: BarChart3 },
-  { to: "/compare", label: "Compare", icon: GitCompare },
+  { to: "/compare", label: "Compare", icon: TrendingUp },
+  { to: "/clash", label: "Clash", icon: Swords },
+  { to: "/charts", label: "Analytics", icon: AreaChart },
 ] as const;
 
 export function Layout({ children }: LayoutProps) {
@@ -16,7 +18,7 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {/* ── Header ──────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 bg-card border-b border-border shadow-elevated">
+      <header className="sticky top-0 z-50 bg-card border-b border-border shadow-cinematic">
         <div className="container max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
@@ -44,7 +46,10 @@ export function Layout({ children }: LayoutProps) {
               aria-label="Main navigation"
             >
               {NAV_LINKS.map(({ to, label, icon: Icon }) => {
-                const isActive = location.pathname === to;
+                const isActive =
+                  to === "/"
+                    ? location.pathname === "/"
+                    : location.pathname.startsWith(to);
                 return (
                   <Link
                     key={to}
@@ -67,8 +72,8 @@ export function Layout({ children }: LayoutProps) {
             {/* Live indicator */}
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[oklch(var(--chart-1))] opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-[oklch(var(--chart-1))]" />
               </span>
               <span className="hidden sm:inline">Live</span>
             </div>

@@ -74,11 +74,17 @@
 
 ## Motion & Interaction
 
-- **Default Transition:** `transition-smooth` = `all 0.3s cubic-bezier(0.4, 0, 0.2, 1)`
-- **Scale on Hover:** Interactive elements: `.hover:scale-105`
-- **Focus:** Ring-2 in saffron (0.63 0.21 54), 2px offset
-- **Page Load:** Fade-in over 400ms (entrance animation via Framer Motion)
-- **Chart Animations:** Staggered bar reveals, smooth line interpolation
+- **Default Transition:** `transition-smooth` = `all 0.3s cubic-bezier(0.4, 0, 0.2, 1)` — general UI interactions
+- **Cinematic Transition:** `transition-cinematic` = `all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)` — premium overshoot easing for hover states, scale-up hero elements
+- **Clash Mode Animations:**
+  - **Fade-in entrance:** `.animate-clash-fade-in` (600ms ease-out) — panels fade in on load
+  - **Scale entrance:** `.animate-clash-scale-entrance` (500ms cubic easing) — panels scale from 0.95 to 1 with entrance
+  - **Delta metrics appear:** `.animate-clash-delta-appear` (800ms) — green/red winner/loser badges slide up and fade in
+  - **Chart draw-on-load:** `.animate-chart-draw-on-load` (1200ms) — comparison chart strokes animate on load, creating dramatic reveal
+- **Infinite scroll:** New clash pairs fade in via `.animate-clash-fade-in` when viewport scrolls past threshold
+- **Hover scale:** Interactive elements scale 1→1.025 on hover via `.hover:scale-105`, paired with `transition-cinematic`
+- **Focus:** Ring-2 in saffron (0.63 0.21 54), 2px offset, always visible
+- **Reduced motion:** All animations disabled if `prefers-reduced-motion: reduce` in media query
 
 ## Accessibility & Contrast
 
@@ -87,6 +93,20 @@
 - **Button Focus:** Saffron ring-2, 2px offset, always visible
 - **Verdict Badges:** Each has ≥4.5:1 contrast (text vs background)
 - **Motion:** Respect `prefers-reduced-motion`; disable parallax/stagger on request
+
+## Clash Mode — Hero Feature
+
+**Purpose:** Head-to-head movie & actor comparison showdown, infinite scroll, cinematic aesthetic.
+
+**Layout:** Split-panel (left vs right), bold serif titles (Lora), metric deltas color-coded (green=winner emerald, red=loser burgundy), centered "VS" typography in saffron. Verdict badges (emerald/teal/gold/saffron/red/burgundy) signal performance tiers.
+
+**Visual Hierarchy:** Film titles (display, 28px Lora bold), actor names (subtitle, 18px Lora), metrics table (body, 14px General Sans). Compare screen: side-by-side cards with `shadow-cinematic` elevation, thin top border in chart color (saffron for left, cobalt for right).
+
+**Animation Orchestration:** (1) Page load: fade-in + scale entrance 600ms, (2) Delta metrics appear at 800ms with slide-up, (3) Comparison chart draws on load 1200ms, (4) Infinite scroll: next pair fades in at viewport threshold with staggered card reveal (50ms per card).
+
+**Deltas & Win/Loss:** Green text + emerald badge for winner metrics (e.g., "+45% worldwide"), red text + burgundy badge for loser (e.g., "−12% india nett"). Use `text-[oklch(var(--verdict-blockbuster))]` for wins, `text-[oklch(var(--verdict-disaster))]` for losses.
+
+**Component Tokens:** Use `.verdict-*` badge classes, `.text-india-nett` (saffron), `.text-overseas-usd` (cobalt), `.surface-elevated` for panels, `.animate-clash-*` for motion.
 
 ## Signature Details
 

@@ -6,9 +6,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Film, GitCompare, TrendingUp, Trophy } from "lucide-react";
-import { motion } from "motion/react";
-import { useState } from "react";
+import { Film, GitCompare, Trophy } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -23,10 +23,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { PageLoader } from "../components/LoadingSpinner";
 import { VerdictBadge } from "../components/VerdictBadge";
-import { useCompareMovies, useListMovies } from "../hooks/useMovies";
-import type { Movie } from "../types";
+import { SAMPLE_MOVIES } from "../hooks/useMovies";
+import type { ComparisonResult, Movie } from "../types";
 import {
   formatINR,
   formatUSD,
@@ -34,24 +33,55 @@ import {
   toMillions,
 } from "../utils/formatters";
 
+// ─── Client-side comparison builder ──────────────────────────────────────────
+function buildComparison(a: Movie, b: Movie): ComparisonResult {
+  const budgetA = Number(a.budget_inr ?? 0n);
+  const budgetB = Number(b.budget_inr ?? 0n);
+  const netA = Number(a.india_net ?? 0n);
+  const netB = Number(b.india_net ?? 0n);
+  const wwA = Number(a.worldwide_gross ?? 0n);
+  const wwB = Number(b.worldwide_gross ?? 0n);
+  const roi1 = budgetA > 0 ? (netA / budgetA) * 100 : 0;
+  const roi2 = budgetB > 0 ? (netB / budgetB) * 100 : 0;
+  return {
+    movie1: a,
+    movie2: b,
+    roi1,
+    roi2,
+    roi_diff: roi1 - roi2,
+    budget_diff: budgetA - budgetB,
+    worldwide_diff: wwA - wwB,
+    opening_weekend1: 0,
+    opening_weekend2: 0,
+  };
+}
+
 export function MovieComparison() {
-  const { data: movies = [], isLoading } = useListMovies();
+  const movies = SAMPLE_MOVIES;
+
   const [idA, setIdA] = useState<string>(movies[0]?.movie_id.toString() ?? "");
   const [idB, setIdB] = useState<string>(movies[1]?.movie_id.toString() ?? "");
-  const [comparing, setComparing] = useState(false);
+  const [hasCompared, setHasCompared] = useState(false);
 
-  const movieIdA = comparing && idA ? BigInt(idA) : undefined;
-  const movieIdB = comparing && idB ? BigInt(idB) : undefined;
-  const { data: comparison, isLoading: isComparing } = useCompareMovies(
-    movieIdA,
-    movieIdB,
+  const movieA = useMemo(
+    () => movies.find((m) => m.movie_id.toString() === idA),
+    [idA, movies],
+  );
+  const movieB = useMemo(
+    () => movies.find((m) => m.movie_id.toString() === idB),
+    [idB, movies],
   );
 
-  if (isLoading) return <PageLoader />;
+  const comparison = useMemo<ComparisonResult | undefined>(() => {
+    if (!hasCompared || !movieA || !movieB) return undefined;
+    return buildComparison(movieA, movieB);
+  }, [hasCompared, movieA, movieB]);
 
   const handleCompare = () => {
-    if (idA && idB && idA !== idB) setComparing(true);
+    if (idA && idB && idA !== idB) setHasCompared(true);
   };
+
+  const canCompare = !!idA && !!idB && idA !== idB;
 
   return (
     <div
@@ -85,6 +115,7 @@ export function MovieComparison() {
         data-ocid="compare.selector.panel"
       >
         <div className="flex flex-col sm:flex-row items-end gap-4">
+          {/* Film A */}
           <div className="flex-1 space-y-1.5">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Film A
@@ -93,7 +124,7 @@ export function MovieComparison() {
               value={idA}
               onValueChange={(v) => {
                 setIdA(v);
-                setComparing(false);
+                setHasCompared(false);
               }}
             >
               <SelectTrigger
@@ -116,6 +147,7 @@ export function MovieComparison() {
             </Select>
           </div>
 
+          {/* VS badge */}
           <div className="flex-shrink-0 pb-0.5">
             <div className="w-8 h-8 rounded-full bg-muted/40 border border-border flex items-center justify-center">
               <span className="text-xs font-bold text-muted-foreground">
@@ -124,6 +156,7 @@ export function MovieComparison() {
             </div>
           </div>
 
+          {/* Film B */}
           <div className="flex-1 space-y-1.5">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Film B
@@ -132,7 +165,7 @@ export function MovieComparison() {
               value={idB}
               onValueChange={(v) => {
                 setIdB(v);
-                setComparing(false);
+                setHasCompared(false);
               }}
             >
               <SelectTrigger
@@ -159,54 +192,104 @@ export function MovieComparison() {
 
           <Button
             onClick={handleCompare}
-            disabled={!idA || !idB || idA === idB || isComparing}
-            className="flex-shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
+            disabled={!canCompare}
+            className="flex-shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 font-semibold"
             data-ocid="compare.submit_button"
           >
             <GitCompare className="w-4 h-4 mr-2" />
-            {isComparing ? "Comparing…" : "Compare"}
+            Compare
           </Button>
         </div>
+
+        {/* Selected film previews */}
+        {(movieA || movieB) && (
+          <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-border/40">
+            <FilmPreviewPill movie={movieA} side="A" />
+            <FilmPreviewPill movie={movieB} side="B" />
+          </div>
+        )}
       </motion.div>
 
-      {/* Results */}
-      {!comparing && (
-        <motion.div
-          className="flex flex-col items-center justify-center py-16 gap-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          data-ocid="compare.empty_state"
-        >
-          <div className="w-14 h-14 rounded-full bg-muted/40 border border-border flex items-center justify-center">
-            <GitCompare className="w-6 h-6 text-muted-foreground/40" />
-          </div>
-          <div className="text-center">
-            <h3 className="font-display font-semibold text-foreground mb-1">
-              Select two films to compare
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              Choose films from the dropdowns above and click Compare
-            </p>
-          </div>
-        </motion.div>
-      )}
+      {/* Empty state / Results */}
+      <AnimatePresence mode="wait">
+        {!hasCompared ? (
+          <motion.div
+            key="empty"
+            className="flex flex-col items-center justify-center py-16 gap-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            data-ocid="compare.empty_state"
+          >
+            <div className="w-14 h-14 rounded-full bg-muted/40 border border-border flex items-center justify-center">
+              <GitCompare className="w-6 h-6 text-muted-foreground/40" />
+            </div>
+            <div className="text-center">
+              <h3 className="font-display font-semibold text-foreground mb-1">
+                Select two films to compare
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Choose films from the dropdowns above and click Compare
+              </p>
+            </div>
+          </motion.div>
+        ) : comparison ? (
+          <motion.div
+            key="results"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <ComparisonResults comparison={comparison} />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
 
-      {isComparing && <PageLoader />}
-
-      {comparison && !isComparing && (
-        <ComparisonResults comparison={comparison} />
-      )}
+// ─── Film preview pill shown after selection ──────────────────────────────────
+function FilmPreviewPill({
+  movie,
+  side,
+}: { movie: Movie | undefined; side: "A" | "B" }) {
+  const isA = side === "A";
+  if (!movie) {
+    return (
+      <div className="rounded-lg border border-dashed border-border/40 p-3 flex items-center gap-2 opacity-40">
+        <Film className="w-4 h-4 text-muted-foreground/40 flex-shrink-0" />
+        <span className="text-xs text-muted-foreground">
+          Film {side} not selected
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div
+      className={`rounded-lg border p-3 flex items-center gap-2.5 ${isA ? "border-primary/30 bg-primary/5" : "border-secondary/30 bg-secondary/5"}`}
+    >
+      <div
+        className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 border ${isA ? "bg-primary/20 border-primary/40 text-primary" : "bg-secondary/20 border-secondary/40 text-secondary-foreground"}`}
+      >
+        {side}
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-foreground truncate">
+          {movie.title}
+        </p>
+        <p className="text-[10px] text-muted-foreground">
+          {movie.release_year} · {movie.primary_language}
+        </p>
+      </div>
+      {movie.verdict && <VerdictBadge verdict={movie.verdict} size="sm" />}
     </div>
   );
 }
 
 // ─── Comparison Results ───────────────────────────────────────────────────────
-function ComparisonResults({
-  comparison,
-}: { comparison: NonNullable<ReturnType<typeof useCompareMovies>["data"]> }) {
+function ComparisonResults({ comparison }: { comparison: ComparisonResult }) {
   const { movie1, movie2 } = comparison;
 
-  // Compute winner logic client-side from backend fields
   const winner_india_net: "A" | "B" | "TIE" =
     (movie1.india_net ?? 0n) > (movie2.india_net ?? 0n)
       ? "A"
@@ -219,6 +302,104 @@ function ComparisonResults({
       : (movie2.worldwide_gross ?? 0n) > (movie1.worldwide_gross ?? 0n)
         ? "B"
         : "TIE";
+
+  const statRows = [
+    {
+      label: "India Nett",
+      a: formatINR(movie1.india_net),
+      b: formatINR(movie2.india_net),
+      winner: winner_india_net,
+      aRaw: Number(movie1.india_net ?? 0n),
+      bRaw: Number(movie2.india_net ?? 0n),
+    },
+    {
+      label: "India Gross",
+      a: formatINR(movie1.india_gross),
+      b: formatINR(movie2.india_gross),
+      winner:
+        (movie1.india_gross ?? 0n) >= (movie2.india_gross ?? 0n)
+          ? ("A" as const)
+          : ("B" as const),
+      aRaw: Number(movie1.india_gross ?? 0n),
+      bRaw: Number(movie2.india_gross ?? 0n),
+    },
+    {
+      label: "Overseas",
+      a: formatUSD(movie1.overseas_gross),
+      b: formatUSD(movie2.overseas_gross),
+      winner:
+        (movie1.overseas_gross ?? 0n) >= (movie2.overseas_gross ?? 0n)
+          ? ("A" as const)
+          : ("B" as const),
+      aRaw: Number(movie1.overseas_gross ?? 0n),
+      bRaw: Number(movie2.overseas_gross ?? 0n),
+    },
+    {
+      label: "Worldwide",
+      a: formatUSD(movie1.worldwide_gross),
+      b: formatUSD(movie2.worldwide_gross),
+      winner: winner_worldwide,
+      aRaw: Number(movie1.worldwide_gross ?? 0n),
+      bRaw: Number(movie2.worldwide_gross ?? 0n),
+    },
+    {
+      label: "Budget",
+      a: formatINR(movie1.budget_inr),
+      b: formatINR(movie2.budget_inr),
+      // Lower budget = more efficient; mark lower as winner
+      winner:
+        (movie1.budget_inr ?? 0n) <= (movie2.budget_inr ?? 0n)
+          ? ("A" as const)
+          : ("B" as const),
+      aRaw: Number(movie1.budget_inr ?? 0n),
+      bRaw: Number(movie2.budget_inr ?? 0n),
+    },
+    {
+      label: "ROI",
+      a: `${comparison.roi1.toFixed(0)}%`,
+      b: `${comparison.roi2.toFixed(0)}%`,
+      winner:
+        comparison.roi1 >= comparison.roi2 ? ("A" as const) : ("B" as const),
+      aRaw: comparison.roi1,
+      bRaw: comparison.roi2,
+    },
+    {
+      label: "IMDb",
+      a: movie1.imdb_rating != null ? movie1.imdb_rating.toFixed(1) : "—",
+      b: movie2.imdb_rating != null ? movie2.imdb_rating.toFixed(1) : "—",
+      winner:
+        (movie1.imdb_rating ?? 0) >= (movie2.imdb_rating ?? 0)
+          ? ("A" as const)
+          : ("B" as const),
+      aRaw: movie1.imdb_rating ?? 0,
+      bRaw: movie2.imdb_rating ?? 0,
+    },
+    {
+      label: "Audience Score",
+      a: movie1.audience_score != null ? `${movie1.audience_score}%` : "—",
+      b: movie2.audience_score != null ? `${movie2.audience_score}%` : "—",
+      winner:
+        (movie1.audience_score ?? 0) >= (movie2.audience_score ?? 0)
+          ? ("A" as const)
+          : ("B" as const),
+      aRaw: movie1.audience_score ?? 0,
+      bRaw: movie2.audience_score ?? 0,
+    },
+    {
+      label: "Critic Score",
+      a: movie1.critic_score != null ? `${movie1.critic_score}%` : "—",
+      b: movie2.critic_score != null ? `${movie2.critic_score}%` : "—",
+      winner:
+        (movie1.critic_score ?? 0) >= (movie2.critic_score ?? 0)
+          ? ("A" as const)
+          : ("B" as const),
+      aRaw: movie1.critic_score ?? 0,
+      bRaw: movie2.critic_score ?? 0,
+    },
+  ];
+
+  const winsA = statRows.filter((r) => r.winner === "A").length;
+  const winsB = statRows.filter((r) => r.winner === "B").length;
 
   // Bar chart data
   const barData = [
@@ -269,106 +450,147 @@ function ComparisonResults({
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      data-ocid="compare.results.panel"
-    >
-      {/* Winner banners */}
-      <div className="grid grid-cols-2 gap-4 mb-6">
+    <div data-ocid="compare.results.panel" className="space-y-6">
+      {/* Film summary cards */}
+      <motion.div
+        className="grid grid-cols-2 gap-4"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+      >
         <MovieSummaryCard
           movie={movie1}
           side="A"
-          isWinnerIndia={winner_india_net === "A"}
-          isWinnerWorldwide={winner_worldwide === "A"}
+          wins={winsA}
+          isOverallWinner={winsA >= winsB}
         />
         <MovieSummaryCard
           movie={movie2}
           side="B"
-          isWinnerIndia={winner_india_net === "B"}
-          isWinnerWorldwide={winner_worldwide === "B"}
+          wins={winsB}
+          isOverallWinner={winsB > winsA}
         />
-      </div>
+      </motion.div>
 
-      {/* Stats comparison table */}
-      <div
-        className="rounded-xl border border-border bg-card p-5 mb-6"
+      {/* Head-to-head metrics table */}
+      <motion.div
+        className="rounded-xl border border-border bg-card p-5"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1, duration: 0.4 }}
         data-ocid="compare.stats.table"
       >
         <h3 className="font-display font-semibold text-foreground mb-4">
           Head-to-Head Metrics
         </h3>
-        <div className="space-y-3">
-          {[
-            {
-              label: "India Nett",
-              a: formatINR(movie1.india_net),
-              b: formatINR(movie2.india_net),
-              winner: winner_india_net,
-            },
-            {
-              label: "India Gross",
-              a: formatINR(movie1.india_gross),
-              b: formatINR(movie2.india_gross),
-              winner:
-                (movie1.india_gross ?? 0n) >= (movie2.india_gross ?? 0n)
-                  ? ("A" as const)
-                  : ("B" as const),
-            },
-            {
-              label: "Overseas",
-              a: formatUSD(movie1.overseas_gross),
-              b: formatUSD(movie2.overseas_gross),
-              winner: winner_worldwide,
-            },
-            {
-              label: "Worldwide",
-              a: formatUSD(movie1.worldwide_gross),
-              b: formatUSD(movie2.worldwide_gross),
-              winner: winner_worldwide,
-            },
-            {
-              label: "IMDb",
-              a: movie1.imdb_rating?.toFixed(1) ?? "—",
-              b: movie2.imdb_rating?.toFixed(1) ?? "—",
-              winner:
-                (movie1.imdb_rating ?? 0) >= (movie2.imdb_rating ?? 0)
-                  ? ("A" as const)
-                  : ("B" as const),
-            },
-          ].map((row, i) => (
-            <div
+
+        {/* Column headers */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 mb-2 pb-2 border-b border-border/30">
+          <div className="text-right">
+            <span className="text-[11px] font-semibold text-primary uppercase tracking-wider">
+              {movie1.title.length > 14
+                ? `${movie1.title.slice(0, 14)}…`
+                : movie1.title}
+            </span>
+          </div>
+          <span className="w-24" />
+          <div className="text-left">
+            <span className="text-[11px] font-semibold text-secondary-foreground uppercase tracking-wider">
+              {movie2.title.length > 14
+                ? `${movie2.title.slice(0, 14)}…`
+                : movie2.title}
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-0">
+          {statRows.map((row, i) => (
+            <motion.div
               key={row.label}
-              className="grid grid-cols-[1fr_auto_1fr] items-center gap-3"
+              className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2.5 border-b border-border/20 last:border-0"
               data-ocid={`compare.stat.${i + 1}`}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.15 + i * 0.04, duration: 0.3 }}
             >
+              {/* Film A value */}
               <div
-                className={`text-right ${row.winner === "A" ? "text-[oklch(var(--india-nett))] font-bold" : "text-muted-foreground"}`}
+                className={`text-right flex items-center justify-end gap-1.5 ${row.winner === "A" ? "text-primary font-bold" : "text-muted-foreground"}`}
               >
                 <span className="font-body text-sm">{row.a}</span>
                 {row.winner === "A" && (
-                  <Trophy className="w-3.5 h-3.5 inline ml-1.5 text-amber-400" />
+                  <Trophy className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
                 )}
               </div>
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider text-center w-24 truncate">
-                {row.label}
-              </span>
+
+              {/* Metric label + delta bar */}
+              <div className="w-24 flex flex-col items-center gap-1">
+                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider text-center leading-tight">
+                  {row.label}
+                </span>
+                {/* Delta bar */}
+                {row.aRaw > 0 || row.bRaw > 0 ? (
+                  <div className="w-full h-1 rounded-full bg-muted/40 overflow-hidden flex">
+                    <motion.div
+                      className="h-full bg-primary rounded-l-full"
+                      style={{
+                        width: `${(row.aRaw / Math.max(row.aRaw, row.bRaw, 1)) * 50}%`,
+                      }}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ delay: 0.2 + i * 0.04, duration: 0.5 }}
+                    />
+                    <motion.div
+                      className="h-full bg-secondary rounded-r-full ml-auto"
+                      style={{
+                        width: `${(row.bRaw / Math.max(row.aRaw, row.bRaw, 1)) * 50}%`,
+                      }}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ delay: 0.2 + i * 0.04, duration: 0.5 }}
+                    />
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Film B value */}
               <div
-                className={`text-left ${row.winner === "B" ? "text-[oklch(var(--overseas-usd))] font-bold" : "text-muted-foreground"}`}
+                className={`text-left flex items-center gap-1.5 ${row.winner === "B" ? "text-secondary font-bold" : "text-muted-foreground"}`}
               >
                 {row.winner === "B" && (
-                  <Trophy className="w-3.5 h-3.5 inline mr-1.5 text-amber-400" />
+                  <Trophy className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
                 )}
                 <span className="font-body text-sm">{row.b}</span>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
-      </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Win tally footer */}
+        <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-border/30">
+          <div
+            className={`text-center py-2 rounded-lg font-display font-bold text-sm ${winsA >= winsB ? "bg-primary/10 text-primary border border-primary/20" : "bg-muted/20 text-muted-foreground"}`}
+            data-ocid="compare.wins_a"
+          >
+            {winsA} wins {winsA >= winsB && "🏆"}
+          </div>
+          <div
+            className={`text-center py-2 rounded-lg font-display font-bold text-sm ${winsB > winsA ? "bg-secondary/10 text-secondary border border-secondary/20" : "bg-muted/20 text-muted-foreground"}`}
+            data-ocid="compare.wins_b"
+          >
+            {winsB > winsA && "🏆 "}
+            {winsB} wins
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Charts row */}
+      <motion.div
+        className="grid grid-cols-1 md:grid-cols-2 gap-4"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.25, duration: 0.4 }}
+      >
         <div
           className="rounded-xl border border-border bg-card p-4 sm:p-5"
           data-ocid="compare.bar_chart.panel"
@@ -408,13 +630,13 @@ function ComparisonResults({
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Bar
                 dataKey={movie1.title}
-                fill="oklch(var(--india-nett))"
+                fill="oklch(var(--primary))"
                 radius={[3, 3, 0, 0]}
                 maxBarSize={40}
               />
               <Bar
                 dataKey={movie2.title}
-                fill="oklch(var(--overseas-usd))"
+                fill="oklch(var(--secondary))"
                 radius={[3, 3, 0, 0]}
                 maxBarSize={40}
               />
@@ -439,15 +661,15 @@ function ComparisonResults({
               <Radar
                 name={movie1.title}
                 dataKey="A"
-                stroke="oklch(var(--india-nett))"
-                fill="oklch(var(--india-nett))"
+                stroke="oklch(var(--primary))"
+                fill="oklch(var(--primary))"
                 fillOpacity={0.2}
               />
               <Radar
                 name={movie2.title}
                 dataKey="B"
-                stroke="oklch(var(--overseas-usd))"
-                fill="oklch(var(--overseas-usd))"
+                stroke="oklch(var(--secondary))"
+                fill="oklch(var(--secondary))"
                 fillOpacity={0.2}
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -462,47 +684,52 @@ function ComparisonResults({
             </RadarChart>
           </ResponsiveContainer>
         </div>
-      </div>
-    </motion.div>
+      </motion.div>
+    </div>
   );
 }
 
-// ─── Movie Summary Card (Comparison) ─────────────────────────────────────────
+// ─── Movie Summary Card ───────────────────────────────────────────────────────
 function MovieSummaryCard({
   movie,
   side,
-  isWinnerIndia,
-  isWinnerWorldwide,
+  wins,
+  isOverallWinner,
 }: {
   movie: Movie;
   side: "A" | "B";
-  isWinnerIndia: boolean;
-  isWinnerWorldwide: boolean;
+  wins: number;
+  isOverallWinner: boolean;
 }) {
-  const isAside = side === "A";
+  const isA = side === "A";
   return (
-    <div
-      className={`rounded-xl border p-4 ${isAside ? "border-[oklch(var(--india-nett)/0.4)] bg-[oklch(var(--india-nett)/0.05)]" : "border-[oklch(var(--overseas-usd)/0.4)] bg-[oklch(var(--overseas-usd)/0.05)]"}`}
+    <motion.div
+      className={`rounded-xl border p-4 transition-all duration-300 ${
+        isA
+          ? "border-primary/40 bg-primary/5"
+          : "border-secondary/40 bg-secondary/5"
+      } ${isOverallWinner ? "ring-1 ring-amber-400/30" : ""}`}
       data-ocid={`compare.movie_${side.toLowerCase()}.card`}
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.4 }}
     >
       <div className="flex items-start justify-between gap-2 mb-3">
         <div
-          className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold font-display border"
-          style={{
-            background: isAside
-              ? "oklch(var(--india-nett)/0.2)"
-              : "oklch(var(--overseas-usd)/0.2)",
-            borderColor: isAside
-              ? "oklch(var(--india-nett)/0.4)"
-              : "oklch(var(--overseas-usd)/0.4)",
-            color: isAside
-              ? "oklch(var(--india-nett))"
-              : "oklch(var(--overseas-usd))",
-          }}
+          className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold font-display border ${
+            isA
+              ? "bg-primary/20 border-primary/40 text-primary"
+              : "bg-secondary/20 border-secondary/40 text-secondary-foreground"
+          }`}
         >
           {side}
         </div>
-        {movie.verdict && <VerdictBadge verdict={movie.verdict} size="sm" />}
+        <div className="flex items-center gap-1.5">
+          {isOverallWinner && (
+            <span className="text-amber-400 text-sm">🏆</span>
+          )}
+          {movie.verdict && <VerdictBadge verdict={movie.verdict} size="sm" />}
+        </div>
       </div>
 
       <h3 className="font-display font-bold text-foreground text-base leading-tight mb-1 line-clamp-2">
@@ -510,52 +737,87 @@ function MovieSummaryCard({
       </h3>
       <p className="text-xs text-muted-foreground mb-3">
         {movie.primary_language} · {movie.release_year}
+        {movie.director && ` · ${movie.director}`}
       </p>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground flex items-center gap-1">
-            India Nett{" "}
-            {isWinnerIndia && <Trophy className="w-3 h-3 text-amber-400" />}
-          </span>
-          <span
-            className={`font-bold text-sm font-display ${isAside ? "text-[oklch(var(--india-nett))]" : "text-[oklch(var(--overseas-usd))]"}`}
-          >
-            {formatINR(movie.india_net)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground flex items-center gap-1">
-            Worldwide{" "}
-            {isWinnerWorldwide && <Trophy className="w-3 h-3 text-amber-400" />}
-          </span>
-          <span className="font-semibold text-sm text-foreground">
-            {formatUSD(movie.worldwide_gross)}
-          </span>
-        </div>
+        <MetricLine
+          label="India Nett"
+          value={formatINR(movie.india_net)}
+          accent={isA ? "primary" : "secondary"}
+        />
+        <MetricLine
+          label="Worldwide"
+          value={formatUSD(movie.worldwide_gross)}
+          accent="muted"
+        />
         {movie.imdb_rating && (
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">IMDb</span>
-            <span className="font-semibold text-sm text-foreground">
-              {movie.imdb_rating.toFixed(1)}
-            </span>
-          </div>
+          <MetricLine
+            label="IMDb"
+            value={`${movie.imdb_rating.toFixed(1)} ★`}
+            accent="muted"
+          />
+        )}
+        {movie.audience_score && (
+          <MetricLine
+            label="Audience"
+            value={`${movie.audience_score}%`}
+            accent="muted"
+          />
         )}
       </div>
 
+      <div className="mt-3 pt-3 border-t border-border/30 flex items-center justify-between">
+        <span className="text-xs text-muted-foreground">Wins</span>
+        <span
+          className={`font-display font-bold text-sm ${
+            isOverallWinner ? "text-amber-400" : "text-muted-foreground"
+          }`}
+        >
+          {wins}
+        </span>
+      </div>
+
       {movie.lead_cast.length > 0 && (
-        <div className="mt-3 flex items-center gap-1">
+        <div className="mt-2 flex items-center gap-1">
           <Film className="w-3.5 h-3.5 text-muted-foreground/60 flex-shrink-0" />
           <p className="text-xs text-muted-foreground truncate">
             {movie.lead_cast[0]}
+            {movie.lead_cast.length > 1 && (
+              <span className="text-muted-foreground/50">
+                {` +${movie.lead_cast.length - 1}`}
+              </span>
+            )}
           </p>
-          {movie.lead_cast.length > 1 && (
-            <span className="text-xs text-muted-foreground/50">
-              +{movie.lead_cast.length - 1}
-            </span>
-          )}
         </div>
       )}
+    </motion.div>
+  );
+}
+
+function MetricLine({
+  label,
+  value,
+  accent,
+}: {
+  label: string;
+  value: string;
+  accent: "primary" | "secondary" | "muted";
+}) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span
+        className={`font-bold text-sm font-display ${
+          accent === "primary"
+            ? "text-primary"
+            : accent === "secondary"
+              ? "text-secondary-foreground"
+              : "text-foreground"
+        }`}
+      >
+        {value}
+      </span>
     </div>
   );
 }

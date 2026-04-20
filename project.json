@@ -1,22 +1,23 @@
 {
-  "overview": "CineAnalytics AI is a production-grade box office analytics platform. Track movies, view day-wise collections, analyze language-wise revenue breakdowns, and compare films side-by-side with rich visualizations.",
+  "overview": "CineAnalytics AI is a cinematic box office analytics platform featuring a Dashboard, Movie Detail, and Clash Mode — a head-to-head comparison tool for films and actor careers with infinite scroll and smooth animations.",
   "features": [
-    "Add and manage movies with full metadata and validation",
-    "Day-wise box office collections with time-series charts",
-    "Language breakdown analytics (Hindi, Tamil, Telugu, and more)",
-    "Side-by-side movie comparison with delta metrics",
-    "Color-coded verdict badges (Blockbuster to Disaster)",
-    "Paginated movie dashboard with live search and filters",
-    "ROI calculation and key performance metrics"
+    "Movie dashboard with live search, sort, and verdict badges",
+    "Movie detail page with day-by-day collections chart and language breakdown",
+    "Clash Mode: dual film + actor career comparisons with delta highlights",
+    "Infinite scroll in Clash Mode for continuous comparison browsing",
+    "Smooth animations — fade-ins, stagger, hover effects, chart draw-on-load",
+    "React Query caching with sample data fallback",
+    "Fully typed TypeScript codebase with strict mode"
   ],
   "category": "analytics",
   "tags": [
-    "box-office",
     "analytics",
     "movies",
-    "bollywood",
+    "box-office",
+    "comparison",
     "charts",
-    "comparison"
+    "react",
+    "typescript"
   ],
-  "last_updated": "2026-04-16T12:38:43.491Z"
+  "last_updated": "2026-04-16T13:21:08.162Z"
 }
